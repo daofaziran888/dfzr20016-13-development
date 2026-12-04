@@ -100,3 +100,22 @@ class QualityService(BaseModuleService):
             "high_risk": sum(1 for s in scores if s < 30),
             "excellent": sum(1 for s in scores if s >= 90),
         }
+
+    # ---- 漏审抽检凭据：质检从凭据继续办理（核对晚到复核/完成/终止）----
+
+    def list_missed_audit_credentials(self, status: str | None = None) -> list[dict[str, Any]]:
+        from app.services.missed_audit import MissedAuditService
+        return MissedAuditService().list_credentials(status=status)
+
+    def verify_missed_late_review(self, credential_ref: Any, review_ref: Any = None) -> dict[str, Any]:
+        """核对晚到复核是否属于凭据对应的同一预测。"""
+        from app.services.missed_audit import MissedAuditService
+        return MissedAuditService().verify_late_review(credential_ref, review_ref)
+
+    def complete_missed_audit(self, credential_ref: Any, **kwargs: Any) -> dict[str, Any]:
+        from app.services.missed_audit import MissedAuditService
+        return MissedAuditService().complete_credential(credential_ref, **kwargs)
+
+    def terminate_missed_audit(self, credential_ref: Any, reason: str, **kwargs: Any) -> dict[str, Any]:
+        from app.services.missed_audit import MissedAuditService
+        return MissedAuditService().terminate_credential(credential_ref, reason, **kwargs)

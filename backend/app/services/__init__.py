@@ -20,6 +20,9 @@ from app.services.quality import QualityService
 from app.services.knowledge import KnowledgeService
 from app.services.label_tool import LabelToolService
 from app.services.threshold import ThresholdService
+from app.services.missed_audit import MissedAuditService
+
+missed_audit_service = MissedAuditService()
 
 SERVICES: dict[str, BaseModuleService] = {
     "inquiry": InquiryService(),
@@ -40,6 +43,10 @@ SERVICES: dict[str, BaseModuleService] = {
     "knowledge": KnowledgeService(),
     "label_tool": LabelToolService(),
     "threshold": ThresholdService(),
+    # 漏审抽检凭据：独立领域服务，同时以多个 key 暴露给统一资源路由。
+    "missed_audit_credential": missed_audit_service,
+    "missed_audit": missed_audit_service,
+    "missed_sampling": missed_audit_service,
 }
 
 

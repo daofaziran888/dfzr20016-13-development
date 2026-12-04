@@ -38,9 +38,12 @@ class Store:
             token = self.active.set((db, module, records))
             try:
                 yield
+                # UPSERT：内置 18 个模块在启动时播种；运行期领域服务新增的
+                # 模块 key（如漏审抽检凭据）也能在同一仓库中持久化。
                 db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
+                    "INSERT INTO modules (name, records) VALUES (?, ?) "
+                    "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+                    (module, json.dumps(records, ensure_ascii=False)),
                 )
             finally:
                 self.active.reset(token)

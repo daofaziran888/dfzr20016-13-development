@@ -79,3 +79,14 @@ npm run dev
 ## 工作台使用
 
 分类器在本机用带标签的反馈样本构建 TF-IDF 向量，按余弦相似度寻找邻近样本。样本不足或类别分数接近时转人工复核，复核记录会进入后续预测。无需模型密钥。
+
+## 漏审抽检凭据（跨模块特性）
+
+模型统计提供「漏审样本抽查视图」，把 `intent_predict` 中状态为**已确认**、具备可复算依据（稳定编号 + 原始咨询/预测分类）且**尚无有办理依据的人工结论覆盖**的预测列为候选；草稿/待确认/已撤回预测不进入候选且状态不被改写。同一预测按业务编号（如 `P12`）或主键归并，候选中最多一项；同一咨询的多条复核旧记录只按实际已确认、有人工判定的复核覆盖计算。
+
+- 领域服务：`backend/app/services/missed_audit.py`（`MissedAuditService`），凭据持久化在统一仓库的 `missed_audit_credential` 模块键下，状态流转为 `待领取 → 已领取/办理中 → 已完成/已终止`。
+- 主管按登记日期挑选候选并发起凭据时，会冻结「选中时漏审条件快照」；同一预测存在进行中凭据时重复发起只复用原凭据，统计重算/候选刷新均为只读，不会反复创建。
+- 质检凭凭据办理：`核对晚到复核` 按预测编号/关联字段/同一咨询编号/咨询原文/备注中的 INQU 编号多策略核对晚到复核是否属于同一预测；确认已被同预测复核覆盖时建议并可**终止**（必须填写原因并留存覆盖依据），否则登记质检记录后**完成**抽查；快照可随时还原选中那一刻的漏审条件。
+- 接口同时挂在 `/api/missed-audit/*` 与 `/api/feature/missed-audit/*`（候选：`GET .../candidates?date=YYYY-MM-DD`；凭据：`GET/POST .../credentials`；动作：`.../credentials/{id}/claim|verify|reconstruct|complete|terminate`），并在统一资源路由下以 `missed_audit` / `missed_audit_credential` / `missed_sampling` 为模块 key 暴露列表、登记与中文动作。
+- 前端入口：侧边导航「漏审抽检」（`/missed-audit`，`frontend/src/views/MissedAuditView.vue`）。
+- 场景化回归测试：`backend/tests/test_missed_audit_feature.py`（P12 选中、晚到同意复核、多次复核旧记录归并、幂等、快照还原、完成/终止与 HTTP 全链路）。

@@ -111,3 +111,15 @@ class ModelStatsService(BaseModuleService):
         return [
             {"date": d, **dict(c)} for d, c in sorted(by_date.items())
         ]
+
+    # ---- 漏审样本抽查视图（跨模块候选计算，口径见 missed_audit 服务）----
+
+    def missed_audit_candidates(self, date: str | None = None) -> list[dict[str, Any]]:
+        """已确认但尚无人工结论覆盖的漏审预测候选（同一预测最多一项）。"""
+        from app.services.missed_audit import MissedAuditService
+        return MissedAuditService().list_candidates(date=date)
+
+    def list_missed_audit_candidates(self, date: str | None = None) -> dict[str, Any]:
+        """漏审抽查视图载荷：items/total + 计算规则与生成时间。"""
+        from app.services.missed_audit import MissedAuditService
+        return MissedAuditService().list_missed_audit_candidates(date=date)

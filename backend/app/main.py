@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.triage_feature import router as feature_router, router_feature
 from app.config import settings
 from app.routers import ROUTERS
+from app.routers.missed_audit import router as missed_audit_router
 from app.store import store
 
 app = FastAPI(title="客服意图自动分拣台", version="1.0.0")
@@ -39,5 +40,9 @@ def overview() -> dict[str, object]:
 # 否则固定路径会被动态路径抢先匹配。
 app.include_router(feature_router)
 app.include_router(router_feature)
+# 漏审抽检凭据：同一组领域路由同时提供资源式与 /api/feature 特性式入口；
+# 必须先于 /api/{module}/{entry_id} 动态路由注册。
+app.include_router(missed_audit_router, prefix="/api")
+app.include_router(missed_audit_router, prefix="/api/feature")
 for module in ROUTERS:
     app.include_router(module.router)
